@@ -350,7 +350,6 @@
       </div>
     </div>
 
-  <script src="fotos.js"></script>
   <script>
     const gallery = document.getElementById('gallery');
     const lightbox = document.getElementById('lightbox');
@@ -505,7 +504,7 @@
           <span class="icon">📸</span>
           No se encontraron fotos en la carpeta <strong>fotos/</strong>
           <div class="sub">
-            Pon archivos en la carpeta <strong>fotos/</strong> y ejecuta <strong>actualizar-fotos.ps1</strong>
+            Subí fotos a la carpeta <strong>fotos/</strong> en GitHub y recargá la página
           </div>
         </div>
       `;
@@ -671,15 +670,21 @@
 
     // Inicio
     (async () => {
-      // Intentar cargar desde fotos.js (generado por PowerShell)
-      if (typeof fotosList !== 'undefined' && fotosList.length > 0) {
-        fotos = fotosList;
+      try {
+        const res = await fetch('https://api.github.com/repos/JohnCandiaEspino/Fotos/contents/fotos');
+        if (!res.ok) throw new Error('Error');
+        const data = await res.json();
+        const imgExts = ['jpg','jpeg','png','gif','webp','bmp'];
+        const videoExts = ['mp4','webm','mov','avi','mkv'];
+        const allExts = [...imgExts, ...videoExts];
+        fotos = data
+          .filter(f => f.type === 'file' && allExts.includes(f.name.split('.').pop().toLowerCase()))
+          .map(f => f.download_url);
         renderizar(fotos);
-        return;
+      } catch {
+        fotos = await detectFotos();
+        renderizar(fotos);
       }
-      // Fallback: detectar por patrón de nombres
-      fotos = await detectFotos();
-      renderizar(fotos);
     })();
   </script>
 
